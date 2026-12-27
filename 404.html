@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Página no encontrada | NeuralQuark</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-content:center;gap:16px;padding:24px;background:#2b4fe0;color:#fff;font:18px/1.5 Arial,sans-serif}h1{margin:0;font-size:40px;line-height:1.1}p{margin:0}a{color:#fff}</style>
+</head>
+<body>
+<h1>Esta partícula no aparece</h1>
+<p>La página que buscas no existe o ha cambiado de dirección.</p>
+<p><a id="home" href="/">Volver a NeuralQuark</a></p>
+<script>
+  // En github.io la web cuelga de /<repositorio>/; con dominio propio, de la raíz.
+  if (location.hostname.endsWith('.github.io')) document.getElementById('home').href = '/' + location.pathname.split('/')[1] + '/';
+</script>
+</body>
+</html>

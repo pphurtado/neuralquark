@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NeuralQuark: machine learning y física de partículas</title>
+<meta name="description" content="Aprende cómo el machine learning busca partículas en el LHC. Entrena una red neuronal en tu navegador y separa bosones W del ruido de fondo.">
+<meta name="theme-color" content="#2b4fe0">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:title" content="NeuralQuark">
+<meta property="og:description" content="Entrena una red neuronal en tu navegador y encuentra partículas entre el ruido.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+
+<header class="hero">
+  <canvas id="event" role="img" aria-label="Colisión simulada vista a lo largo del haz: dos chorros de partículas opuestos y un muon que atraviesa el detector."></canvas>
+  <nav class="band" aria-label="Principal">
+    <a class="logo" href="#top" id="top">NeuralQuark</a>
+    <ul>
+      <li><a href="#laboratorio">Laboratorio</a></li>
+      <li><a href="#aplicaciones">Aplicaciones</a></li>
+      <li><a href="#datos">Datos</a></li>
+      <li><a href="#codigo">Código</a></li>
+    </ul>
+  </nav>
+  <div class="band intro">
+    <h1>Redes neuronales que buscan partículas</h1>
+    <p>En el LHC pueden producirse hasta unos mil millones de colisiones por segundo, y casi ninguna interesa. El machine learning ayuda a decidir cuáles guardar y qué contienen.</p>
+    <div class="actions">
+      <a class="button" href="#laboratorio">Entrenar una red</a>
+      <button class="button ghost" id="collide" type="button">Nueva colisión</button>
+    </div>
+  </div>
+</header>
+
+<main id="contenido">
+  <section class="band lab" id="laboratorio">
+    <div class="head">
+      <h2>Encuentra el bosón W</h2>
+      <p>Cuando un bosón W muy energético se desintegra en quarks, deja un único chorro de partículas, o <em>jet</em>. Los quarks y gluones corrientes también dejan jets, y muchos más. Esta red aprende a distinguirlos con dos medidas: la masa del jet y τ<sub>21</sub>, que es baja cuando el jet tiene dos núcleos.</p>
+    </div>
+
+    <div class="controls">
+      <button class="button" id="train" type="button">Pausar</button>
+      <button class="button ghost" id="reset" type="button">Empezar de cero</button>
+      <label for="neurons">Neuronas por capa
+        <select id="neurons"><option>2</option><option>4</option><option selected>8</option><option>16</option></select>
+      </label>
+      <label for="rate">Tasa de aprendizaje
+        <select id="rate"><option value="0.001">0,001</option><option value="0.005" selected>0,005</option><option value="0.03">0,03</option><option value="0.3">0,3</option></select>
+      </label>
+      <p class="status"><span id="epoch">Época 0</span><span id="loss"></span></p>
+    </div>
+    <div class="cut">
+      <label for="threshold">Corte: acepto un jet si la red le da al menos <output id="cutValue" for="threshold">0,50</output></label>
+      <input type="range" id="threshold" min="0" max="0.99" step="0.01" value="0.5">
+    </div>
+
+    <div class="plots">
+      <figure class="wide">
+        <figcaption><h3>Lo que ve la red</h3>
+          <p class="legend"><span class="sig">Señal: bosón W</span><span class="bkg">Fondo: QCD</span><span class="line">Corte</span></p></figcaption>
+        <canvas id="map" role="img" aria-label="Masa del jet frente a tau21, con la zona que la red considera señal."></canvas>
+      </figure>
+      <figure>
+        <figcaption><h3>Masa de los jets aceptados</h3>
+          <p class="legend"><span class="sig">Señal</span><span class="bkg">Fondo</span></p></figcaption>
+        <canvas id="mass" role="img" aria-label="Histograma de masa de los jets que superan el corte."></canvas>
+      </figure>
+      <figure>
+        <figcaption><h3>Curva ROC</h3><p class="legend">El punto marca tu corte</p></figcaption>
+        <canvas id="roc" role="img" aria-label="Eficiencia de señal frente a fondo aceptado."></canvas>
+      </figure>
+    </div>
+
+    <dl class="results">
+      <div><dt>Señal conservada</dt><dd id="effS">–</dd></div>
+      <div><dt>Fondo eliminado</dt><dd id="rejB">–</dd></div>
+      <div><dt>AUC (1 es perfecto)</dt><dd id="auc">–</dd></div>
+      <div class="key"><dt>Significancia S/√B, sin corte 3,0</dt><dd id="signif">–</dd></div>
+    </dl>
+    <p class="note">Datos simulados con un modelo de juguete, no con datos del LHC. El histograma y la significancia suponen 300 jets de señal y 10&nbsp;000 de fondo. Las medidas usan jets que la red no ha visto al entrenar.</p>
+  </section>
+
+  <section class="uses" id="aplicaciones">
+    <div class="band">
+      <h2>Cuatro trabajos para una red en un colisionador</h2>
+      <ol id="uses">
+        <li><h3>Decidir en 50 nanosegundos</h3><p>Los haces se cruzan 40 millones de veces por segundo y es imposible leerlo todo. CMS ha probado en sus FPGA un autoencoder que evalúa cada cruce y señala los que parecen anómalos.</p><a href="https://arxiv.org/abs/2411.19506">CMS, 2024</a></li>
+        <li><h3>Reconocer el origen de un jet</h3><p>ParticleNet trata el jet como una nube de partículas sin orden y la analiza con una red de grafos. Particle Transformer lleva la misma tarea a los mecanismos de atención.</p><a href="https://arxiv.org/abs/1902.08570">ParticleNet, 2019</a></li>
+        <li><h3>Prescindir de variables hechas a mano</h3><p>Baldi, Sadowski y Whiteson mostraron que una red profunda aprende de las medidas básicas y mejora hasta un 8&nbsp;% la métrica de clasificación de los mejores métodos anteriores.</p><a href="https://arxiv.org/abs/1402.4735">Baldi et al., 2014</a></li>
+        <li><h3>Simular más rápido</h3><p>Reproducir una cascada de partículas en un calorímetro cuesta mucho cálculo. CaloGAN la genera con una red adversaria, mucho más deprisa, aunque con menos precisión en algunas regiones.</p><a href="https://arxiv.org/abs/1712.10321">CaloGAN, 2017</a></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="band" id="datos">
+    <h2>Datos abiertos para practicar</h2>
+    <ul class="data">
+      <li><a href="https://archive.ics.uci.edu/dataset/280/higgs">HIGGS</a><strong>11 millones de colisiones</strong><p>Simulación con y sin bosón de Higgs, descrita con 28 variables. El mejor punto de partida si vienes de los datos tabulares.</p></li>
+      <li><a href="https://zenodo.org/records/2603256">Top Quark Tagging</a><strong>2 millones de jets</strong><p>Jets de quark top frente a QCD, ya divididos en entrenamiento, validación y prueba. Sirve para comparar arquitecturas.</p></li>
+      <li><a href="https://arxiv.org/abs/2202.03772">JetClass</a><strong>100 millones de jets</strong><p>Diez tipos de jet simulados, publicados junto a Particle Transformer. Conviene tener GPU.</p></li>
+      <li><a href="https://opendata.cern.ch/">CERN Open Data</a><strong>Colisiones reales</strong><p>Portal con datos y simulaciones publicados por los experimentos del LHC.</p></li>
+    </ul>
+  </section>
+
+  <section class="code" id="codigo">
+    <div class="band">
+      <div>
+        <h2>El mismo experimento en Python</h2>
+        <p>Genera los jets, entrena una red de dos capas y mide el AUC. Necesitas <code>numpy</code> y <code>scikit-learn</code>, y tarda unos segundos en un portátil.</p>
+        <p>Después cambia los jets de juguete por el conjunto HIGGS.</p>
+        <button class="button" id="copy" type="button">Copiar código</button>
+      </div>
+      <pre tabindex="0" aria-label="Código Python"><code id="python">import numpy as np
+from sklearn.metrics import roc_auc_score
+from sklearn.model_selection import train_test_split
+from sklearn.neural_network import MLPClassifier
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+rng = np.random.default_rng(42)
+n = 10_000
+
+# Dos variables por jet: masa (GeV) y subestructura tau21
+senal = np.column_stack([rng.normal(80.4, 9, n), rng.normal(0.34, 0.10, n)])
+fondo = np.column_stack([12 + rng.exponential(55, n), rng.normal(0.58, 0.14, n)])
+
+X = np.vstack([senal, fondo])
+y = np.repeat([1, 0], n)
+X_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0)
+
+modelo = make_pipeline(StandardScaler(), MLPClassifier((16, 16), random_state=0))
+modelo.fit(X_train, y_train)
+
+auc = roc_auc_score(y_test, modelo.predict_proba(X_test)[:, 1])
+print(f"AUC = {auc:.3f}")</code></pre>
+    </div>
+  </section>
+</main>
+
+<footer class="band">
+  <p class="logo">NeuralQuark</p>
+  <p>Proyecto divulgativo independiente, sin relación con el CERN. Para seguir leyendo: <a href="https://iml-wg.github.io/HEPML-LivingReview/">HEPML Living Review</a>, la bibliografía viva del campo.</p>
+</footer>
+
+<noscript><p class="band">El laboratorio necesita JavaScript para funcionar.</p></noscript>
+<script src="js/nn.js"></script>
+<script src="js/event.js"></script>
+<script src="js/lab.js"></script>
+</body>
+</html>
